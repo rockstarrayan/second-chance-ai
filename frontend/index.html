@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Second Chance AI — Emergency Command Centre</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#04070f;color:#e8f1ff;font-family:'Segoe UI',Inter,system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background-image:radial-gradient(900px 500px at 85% -10%,rgba(0,140,255,.20),transparent 60%),
+    radial-gradient(700px 420px at -10% 110%,rgba(255,45,85,.10),transparent 60%),
+    linear-gradient(180deg,#050b18,#04070f);min-height:100vh}
+  .panel{background:linear-gradient(160deg,rgba(16,30,58,.92),rgba(8,16,34,.94));
+    border:1px solid rgba(0,194,255,.22);border-radius:16px;
+    box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05)}
+  .panel h3{margin:0 0 12px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#7fd8ff}
+  .btn{background:linear-gradient(135deg,#0090ff,#00c2ff);color:#001423;font-weight:700;border:0;
+    padding:10px 16px;border-radius:10px;cursor:pointer;transition:.15s;font-size:14px}
+  .btn:hover{filter:brightness(1.15);transform:translateY(-1px)}
+  .btn:disabled{opacity:.5;cursor:wait;transform:none}
+  .btn-ghost{background:rgba(0,194,255,.08);color:#bfe9ff;border:1px solid rgba(0,194,255,.35);
+    padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:600;font-size:13px}
+  .btn-ghost:hover{background:rgba(0,194,255,.18)}
+  .btn-red{background:linear-gradient(135deg,#ff3b4e,#ff6a3d);color:#fff;border:0;padding:9px 14px;
+    border-radius:10px;cursor:pointer;font-weight:700;font-size:13px}
+  .btn-green{background:linear-gradient(135deg,#0fbf6a,#22e07a);color:#03240f;border:0;padding:9px 14px;
+    border-radius:10px;cursor:pointer;font-weight:700;font-size:13px}
+  .input{width:100%;background:rgba(4,12,28,.85);border:1px solid rgba(0,194,255,.28);color:#e8f1ff;
+    padding:10px 12px;border-radius:10px;font-size:14px;outline:none}
+  .input:focus{border-color:#00c2ff;box-shadow:0 0 0 3px rgba(0,194,255,.18)}
+  select.input option{background:#0a1730}
+  label.lbl{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8fb8d8;margin:0 0 5px}
+  .stat-num{font-size:34px;font-weight:800;line-height:1}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em}
+  .b-pending{background:rgba(255,176,0,.16);color:#ffc44d;border:1px solid rgba(255,176,0,.5)}
+  .b-confirmed{background:rgba(255,59,78,.16);color:#ff8091;border:1px solid rgba(255,59,78,.55)}
+  .b-resolved{background:rgba(34,224,122,.14);color:#4be38e;border:1px solid rgba(34,224,122,.5)}
+  .b-rejected{background:rgba(150,160,180,.14);color:#aebdd2;border:1px solid rgba(150,160,180,.45)}
+  .b-sample{background:rgba(0,194,255,.12);color:#7fd8ff;border:1px solid rgba(0,194,255,.45)}
+  .b-sim{background:rgba(190,120,255,.14);color:#d3a6ff;border:1px solid rgba(190,120,255,.5)}
+  .incident{border:1px solid rgba(0,194,255,.16);border-radius:14px;padding:12px;cursor:pointer;
+    background:rgba(7,17,38,.75);transition:.15s}
+  .incident:hover{border-color:rgba(0,194,255,.55);transform:translateY(-1px)}
+  .incident.alerting{border-color:rgba(255,59,78,.7);box-shadow:0 0 0 1px rgba(255,59,78,.35),0 0 26px rgba(255,59,78,.22)}
+  .tab{padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600;color:#9fc6e8;
+    border:1px solid transparent;background:transparent}
+  .tab.on{background:rgba(0,194,255,.14);color:#dff4ff;border-color:rgba(0,194,255,.4)}
+  .pulse-dot{width:10px;height:10px;border-radius:50%;background:#22e07a;display:inline-block;
+    box-shadow:0 0 0 0 rgba(34,224,122,.6);animation:pulse 1.8s infinite}
+  .pulse-dot.off{background:#ff3b4e;box-shadow:none;animation:none}
+  @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(34,224,122,0)}100%{box-shadow:0 0 0 0 rgba(34,224,122,0)}}
+  .toast{position:fixed;right:18px;bottom:18px;z-index:90;background:linear-gradient(150deg,#0d2147,#081630);
+    border:1px solid rgba(0,194,255,.5);border-radius:14px;padding:14px 18px;max-width:380px;
+    box-shadow:0 20px 50px rgba(0,0,0,.6);animation:slidein .25s ease}
+  @keyframes slidein{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+  .modal-bg{position:fixed;inset:0;background:rgba(2,6,16,.78);z-index:80;overflow:auto;padding:22px}
+  .modal{max-width:980px;margin:0 auto}
+  #map{height:300px;border-radius:12px;z-index:1;background:#0a1730}
+  .leaflet-container{background:#0a1730}
+  .scrollbox{overflow:auto;max-height:560px;scrollbar-width:thin;scrollbar-color:#14507e transparent}
+  .scrollbox::-webkit-scrollbar{width:6px}.scrollbox::-webkit-scrollbar-thumb{background:#14507e;border-radius:4px}
+  video.cam{width:100%;border-radius:12px;background:#000;aspect-ratio:16/9;object-fit:cover}
+  .confbar{height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+  .confbar>div{height:100%;background:linear-gradient(90deg,#ffb000,#ff3b4e);border-radius:99px}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;font-size:14px}
+  .kv dt{color:#8fb8d8}.kv dd{margin:0;color:#eef6ff}
+  .feedwrap{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:16/9}
+  .feedwrap video{width:100%;height:100%;object-fit:cover;display:block}
+  .feedtag{position:absolute;background:rgba(2,8,20,.78);border:1px solid rgba(0,194,255,.45);
+    color:#dff4ff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px;letter-spacing:.05em}
+  .vbox{position:absolute;border:2px solid #ff3b4e;border-radius:4px;pointer-events:none;
+    box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+  .vlabel{position:absolute;top:-21px;left:-2px;background:rgba(160,10,28,.92);color:#fff;
+    font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;white-space:nowrap}
+  .callring{width:96px;height:96px;border-radius:50%;margin:0 auto;display:flex;align-items:center;
+    justify-content:center;font-size:42px;background:radial-gradient(circle at 35% 30%,#ff8091,#c40f2a);
+    box-shadow:0 0 0 0 rgba(255,59,78,.55);animation:pulse 1.6s infinite}
+  .stepdot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:13px;border:2px solid rgba(0,194,255,.4);color:#8fb8d8;background:rgba(4,12,28,.8)}
+  .stepdot.on{background:#0090ff;color:#001423;border-color:#00c2ff}
+  .stepdot.done{background:#0fbf6a;color:#03240f;border-color:#22e07a}
+  pre.report{white-space:pre-wrap;background:rgba(4,12,28,.85);border:1px solid rgba(0,194,255,.2);
+    border-radius:10px;padding:12px;font-size:12.5px;line-height:1.55;color:#cfe8ff;max-height:260px;overflow:auto}
+  @media(max-width:900px){.kv{grid-template-columns:120px 1fr}.stat-num{font-size:26px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState, useEffect, useRef, useCallback} = React;
+const h = React.createElement;
+const token = () => localStorage.getItem('rra_token') || '';
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: {'Authorization': 'Bearer ' + token(), ...(opts.headers || {})},
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || ('Request failed: ' + res.status));
+  return data;
+}
+const postJSON = (path, body) => api(path, {method: 'POST',
+  headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+
+function useEvidenceUrl(rel) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    if (!rel) { setUrl(''); return; }
+    let alive = true, obj = '';
+    fetch('/api/evidence/' + rel, {headers: {'Authorization': 'Bearer ' + token()}})
+      .then(r => r.ok ? r.blob() : Promise.reject(new Error('evidence')))
+      .then(b => { if (alive) { obj = URL.createObjectURL(b); setUrl(obj); } })
+      .catch(() => alive && setUrl(''));
+    return () => { alive = false; if (obj) URL.revokeObjectURL(obj); };
+  }, [rel]);
+  return url;
+}
+
+function EvidenceImg({rel, style}) {
+  const url = useEvidenceUrl(rel);
+  if (!rel) return h('div', {style: {padding: 18, color: '#8fb8d8', fontSize: 13}}, 'No evidence image');
+  if (!url) return h('div', {style: {padding: 18, color: '#8fb8d8', fontSize: 13}}, 'Loading evidence…');
+  return h('img', {src: url, alt: 'Incident evidence', style: style || {width: '100%', borderRadius: 10}});
+}
+
+function EvidenceVideo({rel}) {
+  const url = useEvidenceUrl(rel);
+  if (!rel) return null;
+  if (!url) return h('div', {style: {color: '#8fb8d8', fontSize: 13}}, 'Loading footage…');
+  return h('video', {src: url, controls: true, style: {width: '100%', borderRadius: 10, background: '#000'}});
+}
+
+const statusBadge = s => h('span', {className: 'badge b-' + s}, s.toUpperCase());
+
+function Login({onLogin}) {
+  const [username, setUsername] = useState('admin');
+  const [password, setPassword] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault(); setBusy(true); setErr('');
+    try {
+      const res = await fetch('/api/login', {method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({username, password})});
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || 'Login failed');
+      localStorage.setItem('rra_token', data.token);
+      onLogin(data);
+    } catch (e2) { setErr(e2.message); } finally { setBusy(false); }
+  }
+  return h('div', {style: {minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20}},
+    h('div', {style: {display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 28, maxWidth: 980, width: '100%', alignItems: 'center'}},
+      h('div', null,
+        h('div', {style: {fontSize: 13, letterSpacing: '.3em', color: '#00c2ff', fontWeight: 700}}, 'EMERGENCY COMMAND CENTRE'),
+        h('h1', {style: {fontSize: 54, margin: '10px 0 6px', lineHeight: 1.05, fontWeight: 900}},
+          'SECOND ', h('span', {style: {color: '#ff3b4e'}}, 'CHANCE'), ' AI'),
+        h('p', {style: {color: '#b9d6f2', fontSize: 17, lineHeight: 1.55}},
+          'AI-powered road accident detection and emergency response. Camera footage is monitored, ' +
+          'possible accidents are captured as evidence, and authorised teams are alerted in seconds — ' +
+          'because every life deserves a second chance.'),
+        h('div', {style: {display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16}},
+          ['Live camera monitoring', 'AI detection', 'GPS alerts', 'Evidence capture', 'Response tracking']
+            .map(t => h('span', {key: t, className: 'badge b-sample'}, t)))),
+      h('form', {className: 'panel', style: {padding: 28}, onSubmit: submit},
+        h('h3', null, 'Operator Login'),
+        h('label', {className: 'lbl'}, 'Username'),
+        h('input', {className: 'input', value: username, onChange: e => setUsername(e.target.value), autoComplete: 'username'}),
+        h('div', {style: {height: 14}}),
+        h('label', {className: 'lbl'}, 'Password'),
+        h('input', {className: 'input', type: 'password', value: password,
+          onChange: e => setPassword(e.target.value), autoComplete: 'current-password',
+          placeholder: 'Enter password'}),
+        err && h('div', {style: {color: '#ff8091', marginTop: 12, fontSize: 14}}, err),
+        h('button', {className: 'btn', style: {width: '100%', marginTop: 20}, disabled: busy},
+          busy ? 'Signing in…' : 'Enter Command Centre'),
+        h('p', {style: {color: '#7d9cbd', fontSize: 12.5, marginTop: 16, lineHeight: 1.6}},
+          'Demo accounts — Admin: admin / Admin@123 · Operator: operator / Operator@123. ' +
+          'Emergency alerts in this prototype are simulated; no real service is contacted.'))));
+}
+
+function MonitorPanel({loc, setLoc, notify, refresh}) {
+  const [tab, setTab] = useState('demo');
+  const [busy, setBusy] = useState('');
+  const [result, setResult] = useState(null);
+  const [rtsp, setRtsp] = useState('');
+  const [camOn, setCamOn] = useState(false);
+  const [monitoring, setMonitoring] = useState(false);
+  const [motion, setMotion] = useState(null);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const timerRef = useRef(null);
+
+  const locField = (key, label, ph) => h('div', null,
+    h('label', {className: 'lbl'}, label),
+    h('input', {className: 'input', value: loc[key], placeholder: ph || '',
+      onChange: e => setLoc({...loc, [key]: e.target.value})}));
+
+  async function runDemo() {
+    setBusy('demo'); setResult(null);
+    try {
+      const r = await postJSON('/api/analyze/demo');
+      setResult(r); refresh();
+      notify(r.detected ? ('Accident detected — incident ' + r.incident.id + ' created for verification.')
+                        : 'Demo analysed: ' + (r.reason || 'no accident pattern.'));
+    } catch (e) { notify(e.message); } finally { setBusy(''); }
+  }
+
+  async function uploadVideo(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    setBusy('upload'); setResult(null);
+    const fd = new FormData();
+    fd.append('file', file);
+    Object.entries(loc).forEach(([k, v]) => fd.append(k, v));
+    try {
+      const r = await api('/api/analyze/upload', {method: 'POST', body: fd});
+      setResult(r); refresh();
+      notify(r.detected ? ('Possible accident detected — incident ' + r.incident.id + ' created.')
+                        : 'Analysis complete: no accident pattern found.');
+    } catch (e2) { notify(e2.message); } finally { setBusy(''); e.target.value = ''; }
+  }
+
+  async function testRtsp() {
+    setBusy('rtsp'); setResult(null);
+    try {
+      const r = await postJSON('/api/analyze/rtsp', {url: rtsp, ...loc});
+      setResult(r); refresh();
+      notify(r.detected ? ('RTSP incident ' + r.incident.id + ' created.')
+             : r.connected ? 'RTSP connected and analysed — no accident pattern.'
+             : 'RTSP connection failed — see result below.');
+    } catch (e) { notify(e.message); } finally { setBusy(''); }
+  }
+
+  async function startCam() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({video: true, audio: false});
+      streamRef.current = stream;
+      if (videoRef.current) videoRef.current.srcObject = stream;
+      setCamOn(true);
+    } catch (e) { notify('Webcam access denied or unavailable: ' + e.message); }
+  }
+  function stopCam() {
+    stopMonitoring();
+    if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop());
+    streamRef.current = null; setCamOn(false);
+  }
+  async function sendSnapshot() {
+    const v = videoRef.current;
+    if (!v || !v.videoWidth) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 640; canvas.height = 360;
+    canvas.getContext('2d').drawImage(v, 0, 0, 640, 360);
+    canvas.toBlob(async blob => {
+      const fd = new FormData();
+      fd.append('file', blob, 'snapshot.jpg');
+      fd.append('camera_id', loc.camera_id || 'CAM-WEBCAM-001');
+      fd.append('road', loc.road); fd.append('city', loc.city);
+      fd.append('latitude', loc.latitude); fd.append('longitude', loc.longitude);
+      try {
+        const r = await api('/api/analyze/snapshot', {method: 'POST', body: fd});
+        setMotion(r.motion);
+        if (r.detected) { notify('Webcam: sudden motion — incident ' + r.incident.id + ' created for verification.'); refresh(); }
+      } catch (e) { /* keep monitoring */ }
+    }, 'image/jpeg', 0.8);
+  }
+  function startMonitoring() {
+    setMonitoring(true); sendSnapshot();
+    timerRef.current = setInterval(sendSnapshot, 2500);
+  }
+  function stopMonitoring() {
+    setMonitoring(false);
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = null;
+  }
+  useEffect(() => () => { if (timerRef.current) clearInterval(timerRef.current);
+    if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop()); }, []);
+
+  return h('section', {className: 'panel', style: {padding: 18}},
+    h('h3', null, '◉ Live Camera Monitoring'),
+    h('div', {style: {display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14}},
+      [['demo', '▶ Run Demo'], ['webcam', 'Webcam'], ['upload', 'Upload Video'], ['rtsp', 'CCTV / RTSP']]
+        .map(([k, label]) => h('button', {key: k, className: 'tab' + (tab === k ? ' on' : ''),
+          onClick: () => setTab(k)}, label))),
+    tab === 'demo' && h('div', null,
+      h('p', {style: {color: '#b9d6f2', fontSize: 14, lineHeight: 1.55, marginTop: 0}},
+        'One-click end-to-end demo: analyses the included synthetic collision video, captures evidence, ' +
+        'creates an incident and fires simulated emergency alerts.'),
+      h('button', {className: 'btn-red', style: {width: '100%', padding: 13, fontSize: 15},
+        onClick: runDemo, disabled: busy === 'demo'},
+        busy === 'demo' ? 'AI analysing footage…' : '▶ Run Demo Analysis')),
+    tab === 'webcam' && h('div', null,
+      h('video', {ref: videoRef, className: 'cam', autoPlay: true, muted: true, playsInline: true}),
+      h('div', {style: {display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap'}},
+        !camOn && h('button', {className: 'btn', onClick: startCam}, 'Start Webcam'),
+        camOn && !monitoring && h('button', {className: 'btn-red', onClick: startMonitoring}, '● Start AI Monitoring'),
+        monitoring && h('button', {className: 'btn-ghost', onClick: stopMonitoring}, 'Stop Monitoring'),
+        camOn && h('button', {className: 'btn-ghost', onClick: stopCam}, 'Stop Webcam')),
+      h('p', {style: {color: '#8fb8d8', fontSize: 13}},
+        monitoring ? ('AI monitoring active — motion score: ' + (motion === null ? '…' : motion) +
+          '. A large sudden motion creates an incident for operator verification.')
+        : 'Browser webcam preview with snapshot AI motion analysis every 2.5 seconds.')),
+    tab === 'upload' && h('div', null,
+      h('p', {style: {color: '#b9d6f2', fontSize: 14, lineHeight: 1.55, marginTop: 0}},
+        'Upload road / accident footage (MP4, AVI, MOV). AI looks for a motion spike followed by a sudden stop — ' +
+        'sudden movement alone is not classified as an accident.'),
+      h('label', {className: 'btn', style: {display: 'block', textAlign: 'center', cursor: 'pointer'}},
+        busy === 'upload' ? 'AI analysing video…' : 'Choose Video & Analyse',
+        h('input', {type: 'file', accept: 'video/*', style: {display: 'none'}, onChange: uploadVideo}))),
+    tab === 'rtsp' && h('div', null,
+      h('label', {className: 'lbl'}, 'CCTV / RTSP Stream URL'),
+      h('input', {className: 'input', value: rtsp, placeholder: 'rtsp://camera-ip:554/stream',
+        onChange: e => setRtsp(e.target.value)}),
+      h('button', {className: 'btn', style: {width: '100%', marginTop: 10}, onClick: testRtsp,
+        disabled: busy === 'rtsp' || !rtsp},
+        busy === 'rtsp' ? 'Connecting to camera…' : 'Connect & Analyse Stream'),
+      h('p', {style: {color: '#8fb8d8', fontSize: 13, lineHeight: 1.55}},
+        'Attempts a real stream connection and analyses ~10 seconds of footage. ' +
+        'Requires the camera to be reachable from this computer; failure is reported honestly.')),
+    h('div', {style: {borderTop: '1px solid rgba(0,194,255,.15)', marginTop: 16, paddingTop: 14}},
+      h('h3', null, 'Incident Location (manual entry)'),
+      h('div', {style: {display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10}},
+        locField('road', 'Road name', 'Anna Salai'),
+        locField('landmark', 'Nearby landmark', 'Near LIC Building'),
+        locField('district', 'District', 'Chennai'),
+        locField('city', 'City', 'Chennai'),
+        locField('latitude', 'GPS latitude', '13.0827'),
+        locField('longitude', 'GPS longitude', '80.2707'),
+        locField('camera_id', 'Camera ID', 'CAM-CHN-014'))),
+    result && h('div', {style: {marginTop: 14, padding: 12, borderRadius: 12, fontSize: 13.5, lineHeight: 1.6,
+        background: result.detected ? 'rgba(255,59,78,.12)' : 'rgba(0,194,255,.08)',
+        border: '1px solid ' + (result.detected ? 'rgba(255,59,78,.5)' : 'rgba(0,194,255,.3)')}},
+      result.detected
+        ? h('span', null, '⚠ ', h('b', null, result.incident.category), ' — confidence ',
+            Math.round(result.incident.confidence * 100) + '%. Incident ',
+            h('b', null, result.incident.id), ' created. Simulated alerts sent to police, ambulance and response team.')
+        : h('span', null, result.reason || 'No accident pattern detected.')));
+}
+
+function MapPanel({incidents}) {
+  const mapRef = useRef(null);
+  const layerRef = useRef(null);
+  const [leafletOk, setLeafletOk] = useState(typeof window.L !== 'undefined');
+  useEffect(() => {
+    if (typeof window.L === 'undefined') { setLeafletOk(false); return; }
+    if (!mapRef.current) {
+      mapRef.current = window.L.map('map').setView([13.0827, 80.2707], 11);
+      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {attribution: '© OpenStreetMap contributors'}).addTo(mapRef.current);
+      layerRef.current = window.L.layerGroup().addTo(mapRef.current);
+    }
+    layerRef.current.clearLayers();
+    incidents.filter(i => i.latitude && i.longitude).forEach(i => {
+      const colour = i.status === 'resolved' ? '#22e07a' : i.status === 'pending' ? '#ffb000' : '#ff3b4e';
+      window.L.circleMarker([i.latitude, i.longitude],
+        {radius: 10, color: colour, fillColor: colour, fillOpacity: .55, weight: 2})
+        .bindPopup('<b>' + i.id + '</b><br>' + i.category + '<br>' + i.road + ', ' + i.city +
+                   '<br>Status: ' + i.status)
+        .addTo(layerRef.current);
+    });
+  }, [incidents]);
+  return h('section', {className: 'panel', style: {padding: 18}},
+    h('h3', null, '⌖ Incident Map — GPS Markers'),
+    leafletOk
+      ? h('div', {id: 'map'})
+      : h('div', null,
+          h('p', {style: {color: '#ffc44d', fontSize: 13}},
+            'Map library could not load (internet/CDN unavailable). Showing GPS list instead:'),
+          incidents.filter(i => i.latitude).slice(0, 8).map(i =>
+            h('div', {key: i.id, style: {fontSize: 13.5, padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.07)'}},
+              h('b', null, i.id), ' — ' + i.road + ', ' + i.city + ' · GPS ' + i.latitude + ', ' + i.longitude))));
+}
+
+function IncidentCard({incident, onOpen}) {
+  const i = incident;
+  return h('article', {className: 'incident' + (i.status === 'pending' ? ' alerting' : ''),
+      onClick: () => onOpen(i.id)},
+    h('div', {style: {display: 'flex', gap: 12}},
+      h('div', {style: {width: 128, flexShrink: 0}},
+        h(EvidenceImg, {rel: i.evidence_image,
+          style: {width: 128, height: 78, objectFit: 'cover', borderRadius: 9}})),
+      h('div', {style: {flex: 1, minWidth: 0}},
+        h('div', {style: {display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center'}},
+          h('b', {style: {color: '#7fd8ff'}}, i.id), statusBadge(i.status),
+          i.is_sample ? h('span', {className: 'badge b-sample'}, 'SAMPLE') : null),
+        h('div', {style: {fontWeight: 700, margin: '5px 0 2px'}}, i.category),
+        h('div', {style: {color: '#9fc6e8', fontSize: 13}},
+          i.road + ', ' + i.city + ' · ' + i.camera_id),
+        h('div', {style: {color: '#7d9cbd', fontSize: 12.5}},
+          new Date(i.detected_at).toLocaleString() + ' · ' + i.verification_status),
+        h('div', {style: {display: 'flex', alignItems: 'center', gap: 8, marginTop: 7}},
+          h('div', {className: 'confbar', style: {flex: 1}},
+            h('div', {style: {width: Math.round(i.confidence * 100) + '%'}})),
+          h('span', {style: {fontSize: 12.5, color: '#ffc44d', fontWeight: 700}},
+            Math.round(i.confidence * 100) + '% AI')))));
+}
+
+function DetailModal({iid, onClose, notify, refresh}) {
+  const [d, setD] = useState(null);
+  const [team, setTeam] = useState('Response Team A');
+  const [showCall, setShowCall] = useState(false);
+  const [showReplay, setShowReplay] = useState(false);
+  const [note, setNote] = useState('');
+  const load = useCallback(async () => {
+    try { setD(await api('/api/incidents/' + iid)); }
+    catch (e) { notify(e.message); onClose(); }
+  }, [iid]);
+  useEffect(() => { load(); }, [load]);
+  async function act(action, extra) {
+    try {
+      await postJSON('/api/incidents/' + iid + '/action', {action, ...(extra || {})});
+      notify('Updated: ' + action); await load(); refresh();
+    } catch (e) { notify(e.message); }
+  }
+  async function downloadReport() {
+    const res = await fetch('/api/incidents/' + iid + '/report',
+      {headers: {'Authorization': 'Bearer ' + token()}});
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Incident-' + iid + '-Report.html';
+    a.click();
+  }
+  if (!d) return h('div', {className: 'modal-bg'}, h('div', {className: 'panel modal', style: {padding: 24}}, 'Loading incident…'));
+  const kv = (k, v) => [h('dt', {key: k + 't'}, k), h('dd', {key: k + 'd'}, v)];
+  return h('div', {className: 'modal-bg', onClick: e => e.target === e.currentTarget && onClose()},
+    h('div', {className: 'panel modal', style: {padding: 24}},
+      h('div', {style: {display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap'}},
+        h('div', null,
+          h('div', {style: {display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap'}},
+            h('h2', {style: {margin: 0, fontSize: 26}}, d.id), statusBadge(d.status),
+            d.is_sample ? h('span', {className: 'badge b-sample'}, 'SAMPLE DATA') : null,
+            h('span', {className: 'badge b-sim'}, 'ALERTS SIMULATED'), severityBadge(d)),
+          h('div', {style: {marginTop: 6}}, h(GoldenTimer, {detectedAt: d.detected_at})),
+          h('div', {style: {color: '#b9d6f2', marginTop: 6}},
+            d.category + ' · AI confidence ' + Math.round(d.confidence * 100) + '% · ' + d.engine)),
+        h('button', {className: 'btn-ghost', onClick: onClose}, '✕ Close')),
+      h('div', {style: {display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 18, marginTop: 18}},
+        h('div', null,
+          h('h3', null, 'Evidence'),
+          h(EvidenceImg, {rel: d.evidence_image}),
+          h('div', {style: {display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8}},
+            h('div', null, h('div', {style: {fontSize: 11.5, color: '#8fb8d8', marginBottom: 4}}, 'BEFORE EVENT'),
+              h(EvidenceImg, {rel: d.id + '/pre_event.jpg'})),
+            h('div', null, h('div', {style: {fontSize: 11.5, color: '#8fb8d8', marginBottom: 4}}, 'AFTER EVENT'),
+              h(EvidenceImg, {rel: d.id + '/post_event.jpg'}))),
+          d.evidence_video && h('div', {style: {marginTop: 10}},
+            h('div', {style: {fontSize: 11.5, color: '#8fb8d8', marginBottom: 4}}, 'FOOTAGE'),
+            h(EvidenceVideo, {rel: d.evidence_video}))),
+        h('div', null,
+          h('h3', null, 'Incident Details'),
+          h('dl', {className: 'kv'},
+            kv('Detected', new Date(d.detected_at).toLocaleString()),
+            kv('Source / Camera', d.source + ' / ' + d.camera_id),
+            kv('Location', [d.road, d.landmark, d.district, d.city].filter(Boolean).join(', ')),
+            kv('GPS', d.latitude + ', ' + d.longitude),
+            kv('Vehicle', d.vehicle_category + ' · ' + d.vehicle_colour),
+            kv('Number plate', d.plate_number || d.plate_status),
+            kv('Verification', d.verification_status),
+            kv('Assigned team', d.assigned_team || 'Not assigned'),
+            kv('Ambulance', d.ambulance_status),
+            kv('Police', d.police_status),
+            kv('Rescue progress', d.rescue_progress),
+            kv('Area / Camera', (d.area || d.district) + ' / ' + d.camera_id),
+            kv('Vehicles impacted', d.total_impact || d.vehicles_involved || 1),
+            kv('Plates', d.plate_numbers || d.plate_number || d.plate_status),
+            kv('Speed at impact', (d.speed_at_impact || 'unknown') + ' km/h'),
+            kv('Direction', d.direction || 'unknown'),
+            kv('Severity', (d.severity || '—') + ' (' + (d.severity_score || 0) + '/100)'),
+            kv('Nearest hospital', (d.hospital_name || '—') + ' · ETA ' +
+               (d.eta_minutes || '—') + ' min · Beds ' + (d.beds_available ?? '—') +
+               ' (sample, simulated)'),
+            kv('108 call', d.call_status || 'Not called'),
+            kv('Police case', (d.case_id || 'Not filed') + ' · ' + (d.police_stage || 'Not sent'))),
+          h('p', {style: {color: '#b9d6f2', fontSize: 14, lineHeight: 1.55}}, d.description))),
+      d.general_report && h('div', {style: {marginTop: 18}},
+        h('h3', null, 'AI General Accident Report'),
+        h('p', {style: {color: '#cfe8ff', fontSize: 14, lineHeight: 1.65}}, d.general_report),
+        h('div', {style: {display: 'flex', gap: 8, flexWrap: 'wrap'}},
+          d.evidence_video && h('button', {className: 'btn-ghost',
+            onClick: () => setShowReplay(!showReplay)},
+            showReplay ? 'Hide Accident Replay' : '▶ Accident Replay with Report'),
+          d.status === 'confirmed' && h('button', {className: 'btn-red',
+            onClick: () => setShowCall(!showCall)}, '📞 AI 108 Demo Call')),
+        showReplay && h('div', {style: {marginTop: 12}},
+          h(EvidenceVideo, {rel: d.evidence_video}),
+          h('div', {style: {display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8}},
+            h('span', {className: 'badge b-confirmed'}, 'Speed ' + (d.speed_at_impact || '?') + ' km/h'),
+            h('span', {className: 'badge b-sample'}, d.direction || 'direction unknown'),
+            h('span', {className: 'badge b-sample'}, d.plate_numbers || 'plate unreadable'),
+            severityBadge(d))),
+        showCall && h(CallPanel, {incident: d, notify, refresh,
+          onConfirmed: () => load()})),
+      h('div', {style: {borderTop: '1px solid rgba(0,194,255,.15)', marginTop: 18, paddingTop: 16}},
+        h('h3', null, 'Emergency Response Tracking'),
+        h('div', {style: {display: 'flex', gap: 8, flexWrap: 'wrap'}},
+          h('button', {className: 'btn-red', onClick: () => act('verify')}, '✓ Verify Accident'),
+          h('button', {className: 'btn-ghost', onClick: () => act('reject')}, 'Reject False Alert'),
+          h('button', {className: 'btn-ghost', onClick: () => act('ambulance')}, '🚑 Ambulance Dispatched'),
+          h('button', {className: 'btn-ghost', onClick: () => act('police')}, 'Police Notified'),
+          h('button', {className: 'btn-green', onClick: () => act('resolve')}, 'Mark Resolved'),
+          h('button', {className: 'btn', onClick: downloadReport}, '⬇ Incident Report')),
+        h('div', {style: {display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10, marginTop: 12}},
+          h('div', {style: {display: 'flex', gap: 8}},
+            h('select', {className: 'input', value: team, onChange: e => setTeam(e.target.value)},
+              ['Response Team A', 'Response Team B', 'Highway Patrol Unit', 'District Emergency Unit']
+                .map(t => h('option', {key: t}, t))),
+            h('button', {className: 'btn-ghost', onClick: () => act('assign', {team})}, 'Assign')),
+          h('div', {style: {display: 'flex', gap: 8}},
+            h('input', {className: 'input', value: note, placeholder: 'Rescue progress update…',
+              onChange: e => setNote(e.target.value)}),
+            h('button', {className: 'btn-ghost', onClick: () => act('progress', {note})}, 'Update')))),
+      h('div', {style: {display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 18, marginTop: 18}},
+        h('div', null, h('h3', null, 'Emergency Alerts (Simulated)'),
+          (d.alerts || []).map(a => h('div', {key: a.id,
+            style: {fontSize: 13, padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.07)', lineHeight: 1.5}},
+            h('b', null, a.channel), ' → ' + a.recipient, h('br'),
+            h('span', {style: {color: '#d3a6ff'}}, a.status), ' · ' + new Date(a.created_at).toLocaleString()))),
+        h('div', null, h('h3', null, 'Audit Log'),
+          (d.audit || []).map(l => h('div', {key: l.id,
+            style: {fontSize: 13, padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.07)', lineHeight: 1.5}},
+            h('b', null, l.action), ' — ' + l.detail, h('br'),
+            h('span', {style: {color: '#7d9cbd'}}, l.username + ' · ' + new Date(l.created_at).toLocaleString())))))));
+}
+
+
+// ---------------------------------------------------------------- v2 components
+function severityBadge(i) {
+  if (!i || !i.severity) return null;
+  const c = i.severity === 'Critical' ? '#ff8091' : i.severity === 'Medium' ? '#ffc44d' : '#4be38e';
+  return h('span', {className: 'badge', style: {color: c, border: '1px solid ' + c,
+    background: 'rgba(0,0,0,.25)'}}, 'SEVERITY ' + i.severity.toUpperCase() + ' ' + (i.severity_score || ''));
+}
+
+function GoldenTimer({detectedAt}) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const start = detectedAt ? new Date(detectedAt).getTime() : now;
+  const sec = Math.max(0, Math.floor((now - start) / 1000));
+  const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+  const ss = String(sec % 60).padStart(2, '0');
+  const colour = sec < 600 ? '#4be38e' : sec < 1800 ? '#ffc44d' : '#ff8091';
+  return h('span', {style: {color: colour, fontWeight: 800}},
+    '⏱ Golden Hour ' + mm + ':' + ss + ' elapsed');
+}
+
+const FEED_SEEDS = {
+  'CAM-AN-01': [
+    {label: 'CAR', plate: 'TN 02 AB 1234', x: 8, y: 58, w: 13, speed: 42, dir: 1},
+    {label: 'CAR', plate: 'TN 02 CD 5678', x: 78, y: 66, w: 12, speed: 34, dir: -1},
+    {label: 'BIKE', plate: 'TN 02 EF 2468', x: 40, y: 46, w: 7, speed: 28, dir: 1}],
+  'CAM-AN-02': [
+    {label: 'CAR', plate: 'TN 02 GH 1357', x: 15, y: 62, w: 12, speed: 31, dir: 1},
+    {label: 'BUS', plate: 'TN 02 JK 4321', x: 70, y: 50, w: 16, speed: 24, dir: -1}],
+  'CAM-AN-03': [
+    {label: 'CAR', plate: 'TN 02 LM 8765', x: 25, y: 70, w: 13, speed: 38, dir: 1},
+    {label: 'AUTO', plate: 'TN 02 NP 1111', x: 62, y: 55, w: 9, speed: 22, dir: -1}],
+  'CAM-AN-04': [
+    {label: 'CAR', plate: 'TN 02 QR 2222', x: 10, y: 60, w: 12, speed: 45, dir: 1},
+    {label: 'CAR', plate: 'TN 02 ST 3333', x: 80, y: 68, w: 12, speed: 36, dir: -1}],
+};
+
+function CameraCard({cam, notify, refresh, onIncident}) {
+  const [vehicles, setVehicles] = useState(() => (FEED_SEEDS[cam.id] || FEED_SEEDS['CAM-AN-01'])
+    .map(v => ({...v})));
+  const [clock, setClock] = useState(new Date());
+  const [source, setSource] = useState(cam.source_type || 'demo');
+  const [url, setUrl] = useState(cam.source_url || '');
+  const [status, setStatus] = useState(cam.status);
+  const [busy, setBusy] = useState('');
+  useEffect(() => {
+    const t = setInterval(() => {
+      setClock(new Date());
+      setVehicles(vs => vs.map(v => {
+        let x = v.x + v.dir * v.speed * 0.012;
+        if (x > 96) x = -14; if (x < -16) x = 94;
+        const speed = Math.max(8, Math.min(72, v.speed + (Math.random() * 4 - 2)));
+        return {...v, x, speed: Math.round(speed)};
+      }));
+    }, 220);
+    return () => clearInterval(t);
+  }, []);
+  async function config() {
+    setBusy('config');
+    try {
+      const r = await postJSON('/api/cameras/' + cam.id + '/config',
+        {source_type: source, source_url: url});
+      setStatus(r.status);
+      notify(cam.id + ': ' + r.status);
+    } catch (e) { notify(e.message); } finally { setBusy(''); }
+  }
+  async function demoAccident() {
+    setBusy('accident');
+    try {
+      const r = await postJSON('/api/cameras/' + cam.id + '/demo-accident');
+      notify('⚠ Demo accident on ' + cam.id + ' — incident ' + r.incident.id +
+             ' stored. Verify it, then start the AI 108 demo call.');
+      refresh();
+      if (onIncident) onIncident(r.incident);
+    } catch (e) { notify(e.message); } finally { setBusy(''); }
+  }
+  return h('section', {className: 'panel', style: {padding: 14}},
+    h('div', {style: {display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 10}},
+      h('div', null,
+        h('b', {style: {color: '#7fd8ff'}}, cam.id), ' · ' + cam.name,
+        h('div', {style: {color: '#8fb8d8', fontSize: 12.5}},
+          cam.landmark + ', ' + cam.area + ' (demo location) · GPS ' + cam.latitude + ', ' + cam.longitude)),
+      h('span', {className: 'badge ' + (status.startsWith('ONLINE') ? 'b-resolved' : 'b-pending')}, status)),
+    h('div', {className: 'feedwrap'},
+      h('video', {src: '/static/feeds/' + cam.feed_file, poster: '/static/feeds/' + cam.feed_poster,
+        autoPlay: true, muted: true, loop: true, playsInline: true}),
+      h('span', {className: 'feedtag', style: {top: 8, left: 8}},
+        '● LIVE (demo feed) ' + clock.toLocaleTimeString()),
+      h('span', {className: 'feedtag', style: {top: 8, right: 8}}, cam.id),
+      h('span', {className: 'feedtag', style: {bottom: 8, left: 8}},
+        'Real footage · tracking/speed/plates simulated (demo)'),
+      vehicles.map((v, idx) => h('div', {key: idx, className: 'vbox',
+          style: {left: v.x + '%', top: v.y + '%', width: v.w + '%', height: '11%'}},
+        h('span', {className: 'vlabel'},
+          v.label + ' ' + v.speed + ' km/h ' + (v.dir > 0 ? '→' : '←') + ' ' + v.plate)))),
+    h('div', {style: {display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap'}},
+      h('select', {className: 'input', style: {maxWidth: 150}, value: source,
+          onChange: e => setSource(e.target.value)},
+        [['demo', 'Demo feed'], ['webcam', 'Webcam'], ['rtsp', 'RTSP CCTV'], ['upload', 'Upload']]
+          .map(([k, l]) => h('option', {key: k, value: k}, l))),
+      source === 'rtsp' && h('input', {className: 'input', style: {flex: 1, minWidth: 180},
+        placeholder: 'rtsp://camera-ip:554/stream', value: url,
+        onChange: e => setUrl(e.target.value)}),
+      h('button', {className: 'btn-ghost', onClick: config, disabled: busy === 'config'},
+        busy === 'config' ? 'Connecting…' : 'Connect'),
+      h('button', {className: 'btn-red', onClick: demoAccident, disabled: busy === 'accident'},
+        busy === 'accident' ? 'Capturing…' : '⚠ Demo Accident')));
+}
+
+function CameraPortal({notify, refresh, onIncident}) {
+  const [cams, setCams] = useState([]);
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    api('/api/cameras').then(r => { setCams(r.cameras); setNote(r.note); })
+      .catch(e => notify(e.message));
+  }, []);
+  return h('div', null,
+    h('div', {className: 'panel', style: {padding: '14px 18px', marginBottom: 14}},
+      h('h3', {style: {marginBottom: 6}}, '◉ Camera Portal — Anna Nagar Demo Monitoring'),
+      h('p', {style: {color: '#b9d6f2', fontSize: 14, margin: 0, lineHeight: 1.55}},
+        '4 demo cameras with real road footage. Live speed, direction and plate overlays are simulated ' +
+        'for the demo and labelled as such. Connect a real RTSP CCTV from each camera card. ' + note)),
+    h('div', {style: {display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(420px,1fr))', gap: 14}},
+      cams.map(cam => h(CameraCard, {key: cam.id, cam, notify, refresh, onIncident}))));
+}
+
+function speak(text, lang) {
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === 'ta' ? 'ta-IN' : 'en-IN';
+    u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  } catch (e) { /* voice unavailable - message still shown on screen */ }
+}
+
+function AmbulanceTracking({iid}) {
+  const [t, setT] = useState(null);
+  const load = useCallback(() => {
+    api('/api/incidents/' + iid + '/ambulance-tracking').then(setT).catch(() => {});
+  }, [iid]);
+  useEffect(() => { load(); const iv = setInterval(load, 5000); return () => clearInterval(iv); }, [load]);
+  if (!t) return null;
+  return h('div', {style: {marginTop: 12, padding: 12, borderRadius: 12,
+      background: 'rgba(34,224,122,.07)', border: '1px solid rgba(34,224,122,.35)'}},
+    h('b', {style: {color: '#4be38e'}}, '🚑 Ambulance Live Tracking (simulated)'),
+    h('div', {style: {fontSize: 13.5, color: '#cfe8ff', margin: '6px 0', lineHeight: 1.6}},
+      t.hospital.name + ' → accident spot · ' + t.status +
+      ' · ETA remaining ' + t.eta_remaining_minutes + ' min (simulated)' +
+      h('br'), 'Ambulance GPS ' + t.ambulance_latitude + ', ' + t.ambulance_longitude +
+      ' · Accident GPS ' + t.accident_latitude + ', ' + t.accident_longitude),
+    h('div', {className: 'confbar'}, h('div', {style: {width: Math.round(t.progress * 100) + '%',
+      background: 'linear-gradient(90deg,#0fbf6a,#22e07a)'}})),
+    h('div', {style: {fontSize: 12, color: '#8fb8d8', marginTop: 5}}, t.note));
+}
+
+function CallPanel({incident, notify, refresh, onConfirmed, autoStart}) {
+  const [call, setCall] = useState(null);
+  const [hospitals, setHospitals] = useState([]);
+  const [lang, setLang] = useState('en');
+  const [countdown, setCountdown] = useState(null);
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState('');
+  const [recording, setRecording] = useState(false);
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
+  const callRef = useRef(null);
+  callRef.current = call;
+
+  const messageFor = useCallback(c =>
+    lang === 'ta' && c.message_tamil ? c.message_tamil : c.message, [lang]);
+
+  async function start() {
+    setBusy('start');
+    try {
+      const r = await postJSON('/api/incidents/' + incident.id + '/call108/start', {language: lang});
+      setCall(r.call); setHospitals(r.hospitals || []);
+      if (r.already_confirmed) { notify('108 already confirmed for this incident (simulated).'); }
+      else { speak(messageFor(r.call), lang); setCountdown(12); }
+      refresh();
+    } catch (e) { notify(e.message); } finally { setBusy(''); }
+  }
+  useEffect(() => { if (autoStart) start(); }, []);
+
+  useEffect(() => {
+    if (!call || call.status === 'confirmed' || countdown === null) return;
+    if (countdown <= 0) {
+      (async () => {
+        try {
+          const r = await postJSON('/api/calls/' + call.id + '/repeat');
+          setCall(r.call);
+          notify('No confirmation — AI repeating the message (repeat ' + r.call.repeat_count + ').');
+          speak(messageFor(r.call), lang);
+        } catch (e) { notify(e.message); }
+        setCountdown(12);
+      })();
+      return;
+    }
+    const t = setTimeout(() => setCountdown(countdown - 1), 1000);
+    return () => clearTimeout(t);
+  }, [countdown, call && call.id, call && call.status]);
+
+  async function confirm(response) {
+    if (!call) return;
+    setBusy('confirm');
+    try {
+      const r = await postJSON('/api/calls/' + call.id + '/confirm', {response_text: response});
+      setCall(r.call); setCountdown(null);
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      notify('✅ Ambulance confirmed: "' + response + '" — report sent to Police Portal.');
+      refresh();
+      if (onConfirmed) onConfirmed(r);
+    } catch (e) { notify(e.message); } finally { setBusy(''); }
+  }
+  async function cancel(escalate) {
+    if (!call) return;
+    try {
+      const r = await postJSON('/api/calls/' + call.id + '/cancel', {escalate: !!escalate});
+      setCall(r.call); setCountdown(null);
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      notify(escalate ? 'Call escalated to operator (simulated).' : 'Call cancelled by operator.');
+      refresh();
+    } catch (e) { notify(e.message); }
+  }
+  function listen() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { notify('Speech recognition not supported in this browser — use Okay/Seri buttons or type the reply.'); return; }
+    const rec = new SR();
+    rec.lang = lang === 'ta' ? 'ta-IN' : 'en-IN';
+    rec.onresult = ev => {
+      const text = ev.results[0][0].transcript;
+      setTyped(text);
+      if (/okay|ok|seri|sari/i.test(text)) confirm(text);
+      else notify('Heard: "' + text + '" — waiting for Okay / Seri confirmation.');
+    };
+    rec.onerror = () => notify('Mic recognition failed — use Okay/Seri buttons.');
+    rec.start();
+    notify('Listening for ambulance reply… say Okay or Seri.');
+  }
+  async function toggleRecord() {
+    if (recording) { recorderRef.current && recorderRef.current.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      const rec = new MediaRecorder(stream);
+      chunksRef.current = [];
+      rec.ondataavailable = e => chunksRef.current.push(e.data);
+      rec.onstop = async () => {
+        setRecording(false);
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunksRef.current, {type: 'audio/webm'});
+        const fd = new FormData();
+        fd.append('file', blob, 'response.webm');
+        try {
+          await api('/api/calls/' + callRef.current.id + '/audio', {method: 'POST', body: fd});
+          notify('Ambulance reply audio recording stored.');
+        } catch (e) { notify(e.message); }
+      };
+      recorderRef.current = rec;
+      rec.start(); setRecording(true);
+      notify('Recording ambulance reply… tap again to stop and save.');
+    } catch (e) { notify('Microphone unavailable: ' + e.message); }
+  }
+
+  return h('div', {style: {marginTop: 14, padding: 18, borderRadius: 14,
+      background: 'linear-gradient(160deg,rgba(60,8,20,.55),rgba(8,16,34,.95))',
+      border: '1px solid rgba(255,59,78,.5)'}},
+    h('h3', {style: {color: '#ff8091'}}, '📞 AI 108 Demo Call — Simulated (no real call)'),
+    !call && h('div', null,
+      h('p', {style: {color: '#cfe8ff', fontSize: 14, lineHeight: 1.55}},
+        'AI will speak to the ambulance desk in front of the judges. Answer as the ambulance driver: ' +
+        'say or tap Okay / Seri. No confirmation in 12 seconds — AI repeats automatically.'),
+      h('div', {style: {display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center'}},
+        h('button', {className: 'tab' + (lang === 'en' ? ' on' : ''), onClick: () => setLang('en')}, 'English voice'),
+        h('button', {className: 'tab' + (lang === 'ta' ? ' on' : ''), onClick: () => setLang('ta')}, 'Tamil voice'),
+        h('button', {className: 'btn-red', onClick: start, disabled: busy === 'start'},
+          busy === 'start' ? 'Calling…' : '📞 Start AI 108 Demo Call'))),
+    call && h('div', {style: {textAlign: 'center'}},
+      h('div', {className: 'callring'}, '🚑'),
+      h('div', {style: {fontWeight: 800, fontSize: 18, marginTop: 10}},
+        call.status === 'confirmed' ? '✅ Ambulance Confirmed' :
+        call.status === 'cancelled' ? 'Call Cancelled' :
+        call.status === 'escalated' ? 'Escalated to Operator' :
+        'Calling 108 / ' + call.hospital + '…'),
+      h('div', {style: {color: '#8fb8d8', fontSize: 13}},
+        'SIMULATED CALL · Repeats: ' + call.repeat_count +
+        (countdown !== null && call.status !== 'confirmed'
+          ? ' · Repeating in ' + countdown + 's if no confirmation' : '')),
+      h('p', {style: {color: '#eef6ff', fontSize: 15.5, lineHeight: 1.6, maxWidth: 640, margin: '14px auto'}},
+        '“' + messageFor(call) + '”'),
+      call.status !== 'confirmed' && call.status !== 'cancelled' && call.status !== 'escalated' &&
+        h('div', null,
+          h('div', {style: {display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap'}},
+            h('button', {className: 'btn-green', style: {padding: '13px 30px', fontSize: 16},
+              onClick: () => confirm('Okay'), disabled: busy === 'confirm'}, '✓ Okay'),
+            h('button', {className: 'btn-green', style: {padding: '13px 30px', fontSize: 16},
+              onClick: () => confirm('Seri'), disabled: busy === 'confirm'}, '✓ Seri'),
+            h('button', {className: 'btn-ghost', onClick: listen}, '🎙 Speak Reply'),
+            h('button', {className: 'btn-ghost', onClick: toggleRecord},
+              recording ? '⏹ Stop & Save Recording' : '⏺ Record Reply')),
+          h('div', {style: {display: 'flex', gap: 8, justifyContent: 'center', marginTop: 12, flexWrap: 'wrap'}},
+            h('input', {className: 'input', style: {maxWidth: 320}, value: typed,
+              placeholder: 'Or type ambulance reply…', onChange: e => setTyped(e.target.value)}),
+            h('button', {className: 'btn', onClick: () => typed && confirm(typed)}, 'Send Reply'),
+            h('button', {className: 'btn-ghost', onClick: () => cancel(true)}, 'Escalate'),
+            h('button', {className: 'btn-ghost', onClick: () => cancel(false)}, 'Cancel Call'))),
+      call.status === 'confirmed' && h('div', {style: {textAlign: 'left', maxWidth: 680, margin: '0 auto'}},
+        h('pre', {className: 'report'}, call.transcript),
+        h(AmbulanceTracking, {iid: incident.id})),
+      hospitals.length > 0 && h('div', {style: {textAlign: 'left', marginTop: 14}},
+        h('h3', null, 'Nearest Hospitals (sample availability — simulated)'),
+        hospitals.map(x => h('div', {key: x.name, style: {display: 'flex', justifyContent: 'space-between',
+            gap: 10, flexWrap: 'wrap', fontSize: 13.5, padding: '8px 0',
+            borderBottom: '1px solid rgba(255,255,255,.07)'}},
+          h('span', null, h('b', null, x.name), ' · ' + x.zone + ' · ' + x.distance_km + ' km'),
+          h('span', {style: {color: '#4be38e', fontWeight: 700}},
+            'ETA ' + x.eta_minutes + ' min · Beds ' + x.beds_available +
+            ' · Ambulances ' + x.ambulances_available))))));
+}
+
+function PolicePortal({notify, refresh}) {
+  const [reports, setReports] = useState([]);
+  const load = useCallback(() => {
+    api('/api/police/reports').then(setReports).catch(e => notify(e.message));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  async function act(report, action) {
+    try {
+      const r = await postJSON('/api/police/reports/' + report.id + '/action', {action});
+      notify('Police: ' + action + (r.police_report.case_id ? ' — ' + r.police_report.case_id : ''));
+      load(); refresh();
+    } catch (e) { notify(e.message); }
+  }
+  const nextBtn = r => {
+    const map = {sent: ['collect', '📥 Collect Report'], collected: ['file', '🗂 File Case'],
+      case_filed: ['visit', '🚓 Visit Accident Zone'], visiting: ['resolve', '✓ Resolve Case']};
+    const m = map[r.stage];
+    return m ? h('button', {className: 'btn', onClick: () => act(r, m[0])}, m[1])
+             : h('span', {className: 'badge b-resolved'}, 'RESOLVED');
+  };
+  return h('div', null,
+    h('div', {className: 'panel', style: {padding: '14px 18px', marginBottom: 14}},
+      h('h3', {style: {marginBottom: 6}}, '🚓 Police Portal — Accident Reports'),
+      h('p', {style: {color: '#b9d6f2', fontSize: 14, margin: 0, lineHeight: 1.55}},
+        'Reports arrive here only after ambulance confirmation. Operator collects the report, files a case, ' +
+        'visits the accident zone and resolves it.')),
+    reports.length === 0 && h('div', {className: 'panel', style: {padding: 22, color: '#8fb8d8'}},
+      'No police reports yet. Run a camera demo accident → verify → AI 108 call → confirm Okay/Seri.'),
+    h('div', {style: {display: 'grid', gap: 14}},
+      reports.map(r => h('section', {key: r.id, className: 'panel', style: {padding: 18}},
+        h('div', {style: {display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap'}},
+          h('div', null,
+            h('b', {style: {color: '#7fd8ff', fontSize: 17}}, r.incident_id),
+            r.case_id ? h('span', {className: 'badge b-sample', style: {marginLeft: 8}}, r.case_id) : null,
+            h('span', {className: 'badge b-pending', style: {marginLeft: 8}},
+              r.stage.replace('_', ' ').toUpperCase()),
+            h('div', {style: {color: '#b9d6f2', fontSize: 13.5, marginTop: 5}},
+              r.category + ' · ' + (r.landmark || r.road) + ', ' + (r.area || '') +
+              ' · Camera ' + r.camera_id + ' · ' + new Date(r.detected_at).toLocaleString())),
+          nextBtn(r)),
+        h('div', {style: {display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 14, marginTop: 12}},
+          h(EvidenceImg, {rel: r.evidence_image}),
+          h('div', null,
+            h('dl', {className: 'kv'},
+              h('dt', null, 'Plates'), h('dd', null, r.plate_numbers || 'Unreadable'),
+              h('dt', null, 'Speed at impact'), h('dd', null, (r.speed_at_impact || 'unknown') + ' km/h'),
+              h('dt', null, 'Direction'), h('dd', null, r.direction || 'unknown'),
+              h('dt', null, 'Vehicles impacted'), h('dd', null, r.total_impact || 1),
+              h('dt', null, 'Sent'), h('dd', null, new Date(r.sent_at).toLocaleString()),
+              h('dt', null, 'Collected'), h('dd', null, r.collected_at ? new Date(r.collected_at).toLocaleString() : '—'),
+              h('dt', null, 'Case filed'), h('dd', null, r.filed_at ? new Date(r.filed_at).toLocaleString() : '—'),
+              h('dt', null, 'Zone visit'), h('dd', null, r.visiting_at ? new Date(r.visiting_at).toLocaleString() : '—')))),
+        h('pre', {className: 'report', style: {marginTop: 12}}, r.report_text)))));
+}
+
+const JUDGE_STEPS = [
+  'Camera detects accident on real Anna Nagar demo footage',
+  'Evidence, plate, speed, direction and general report stored',
+  'Operator verifies the accident',
+  'AI calls 108 (demo) — answer Okay or Seri in front of judges',
+  'Ambulance confirmed — tracking starts, report sent to Police Portal',
+  'Police collect, file case and visit the accident zone',
+];
+
+function JudgeDemo({notify, refresh}) {
+  const [step, setStep] = useState(0);
+  const [incident, setIncident] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [police, setPolice] = useState(null);
+
+  async function startDemo() {
+    setBusy('demo'); setPolice(null);
+    try {
+      const r = await postJSON('/api/cameras/CAM-AN-01/demo-accident');
+      setIncident(r.incident); setStep(2); refresh();
+      notify('Step 1–2 done: accident detected on CAM-AN-01, incident ' + r.incident.id + ' stored.');
+    } catch (e) { notify(e.message); } finally { setBusy(''); }
+  }
+  async function verify() {
+    setBusy('verify');
+    try {
+      const u = await postJSON('/api/incidents/' + incident.id + '/action', {action: 'verify'});
+      setIncident(u); setStep(3); refresh();
+      notify('Step 3 done: accident verified. AI 108 demo call starting…');
+    } catch (e) { notify(e.message); } finally { setBusy(''); }
+  }
+  async function onConfirmed() {
+    setStep(5); refresh();
+    try {
+      const reports = await api('/api/police/reports');
+      setPolice(reports.find(r => r.incident_id === incident.id) || null);
+    } catch (e) { notify(e.message); }
+  }
+  async function policeAct(action) {
+    if (!police) return;
+    setBusy(action);
+    try {
+      const r = await postJSON('/api/police/reports/' + police.id + '/action', {action});
+      setPolice(r.police_report); refresh();
+      if (action === 'visit') setStep(6);
+      notify('Police: ' + action + (r.police_report.case_id ? ' — ' + r.police_report.case_id : ''));
+    } catch (e) { notify(e.message); } finally { setBusy(''); }
+  }
+  return h('section', {className: 'panel', style: {padding: 18, marginBottom: 16,
+      border: '1px solid rgba(255,196,77,.55)'}},
+    h('h3', {style: {color: '#ffc44d'}}, '🏆 Judge Demo Mode — Second Chance AI'),
+    h('div', {style: {display: 'grid', gap: 8, marginBottom: 14}},
+      JUDGE_STEPS.map((label, i) => h('div', {key: i,
+          style: {display: 'flex', gap: 10, alignItems: 'center',
+            opacity: step === i || step > i ? 1 : .55}},
+        h('span', {className: 'stepdot' + (step > i ? ' done' : step === i ? ' on' : '')},
+          step > i ? '✓' : i + 1),
+        h('span', {style: {fontSize: 14}}, label)))),
+    step === 0 && h('button', {className: 'btn-red', style: {padding: '13px 22px', fontSize: 15},
+      onClick: startDemo, disabled: busy === 'demo'},
+      busy === 'demo' ? 'Detecting…' : '▶ Start Judge Demo (CAM-AN-01 Anna Arch)'),
+    incident && h('div', {style: {marginTop: 6}},
+      h('div', {style: {display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center'}},
+        h('b', {style: {color: '#7fd8ff'}}, incident.id), statusBadge(incident.status),
+        severityBadge(incident), h(GoldenTimer, {detectedAt: incident.detected_at})),
+      h('p', {style: {color: '#cfe8ff', fontSize: 14, lineHeight: 1.6}},
+        incident.general_report || incident.description),
+      h('div', {style: {display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10}},
+        h('div', null, h('div', {style: {fontSize: 11.5, color: '#8fb8d8'}}, 'BEFORE'),
+          h(EvidenceImg, {rel: incident.id + '/pre_event.jpg'})),
+        h('div', null, h('div', {style: {fontSize: 11.5, color: '#8fb8d8'}}, 'IMPACT (real footage, demo event)'),
+          h(EvidenceImg, {rel: incident.evidence_image})),
+        h('div', null, h('div', {style: {fontSize: 11.5, color: '#8fb8d8'}}, 'AFTER'),
+          h(EvidenceImg, {rel: incident.id + '/post_event.jpg'})))),
+    step === 2 && h('button', {className: 'btn-red', style: {marginTop: 14, padding: '12px 20px'},
+      onClick: verify, disabled: busy === 'verify'}, '✓ Step 3: Verify Accident'),
+    step >= 3 && incident && h(CallPanel, {incident, notify, refresh,
+      onConfirmed, autoStart: step === 3}),
+    step >= 5 && police && h('div', {style: {marginTop: 14, display: 'flex', gap: 8, flexWrap: 'wrap',
+        alignItems: 'center'}},
+      h('b', null, 'Police Portal:'),
+      h('span', {className: 'badge b-pending'}, police.stage.replace('_', ' ').toUpperCase()),
+      police.case_id && h('span', {className: 'badge b-sample'}, police.case_id),
+      police.stage === 'sent' && h('button', {className: 'btn', onClick: () => policeAct('collect')}, '📥 Collect Report'),
+      police.stage === 'collected' && h('button', {className: 'btn', onClick: () => policeAct('file')}, '🗂 File Case'),
+      police.stage === 'case_filed' && h('button', {className: 'btn', onClick: () => policeAct('visit')}, '🚓 Visit Accident Zone'),
+      police.stage === 'visiting' && h('button', {className: 'btn-green', onClick: () => policeAct('resolve')}, '✓ Resolve Case'),
+      police.stage === 'resolved' && h('span', {style: {color: '#4be38e', fontWeight: 800}},
+        '🏆 Demo complete — accident to police case, full chain done.')),
+    step >= 6 && h('button', {className: 'btn-ghost', style: {marginTop: 12},
+      onClick: () => { setStep(0); setIncident(null); setPolice(null); }}, '↺ Reset Judge Demo'));
+
+}
+
+
+function Dashboard({user, onLogout}) {
+  const [stats, setStats] = useState(null);
+  const [incidents, setIncidents] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [audit, setAudit] = useState([]);
+  const [engine, setEngine] = useState(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [selected, setSelected] = useState(null);
+  const [view, setView] = useState('command');
+  const [toast, setToast] = useState('');
+  const [wsOn, setWsOn] = useState(false);
+  const [loc, setLoc] = useState({road: 'Anna Salai', landmark: '', district: 'Chennai',
+    city: 'Chennai', latitude: '13.0827', longitude: '80.2707', camera_id: 'CAM-CHN-014'});
+  const toastTimer = useRef(null);
+
+  const notify = useCallback(msg => {
+    setToast(msg);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(''), 5200);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    try {
+      const q = new URLSearchParams();
+      if (search) q.set('search', search);
+      if (statusFilter) q.set('status', statusFilter);
+      const [s, inc, al, au, en] = await Promise.all([
+        api('/api/stats'), api('/api/incidents?' + q.toString()),
+        api('/api/alerts'), api('/api/audit'), api('/api/engine')]);
+      setStats(s); setIncidents(inc); setAlerts(al); setAudit(au); setEngine(en);
+    } catch (e) { notify(e.message); }
+  }, [search, statusFilter, notify]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const ws = new WebSocket(proto + '://' + location.host + '/ws?token=' + token());
+    ws.onopen = () => setWsOn(true);
+    ws.onclose = () => setWsOn(false);
+    ws.onmessage = ev => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'incident_created') {
+        notify('⚠ New possible accident: ' + msg.incident.id + ' — ' + msg.incident.category);
+        refresh();
+      } else if (msg.type === 'incident_updated') refresh();
+    };
+    const poll = setInterval(refresh, 20000);
+    return () => { ws.close(); clearInterval(poll); };
+  }, [refresh, notify]);
+
+  async function logout() {
+    try { await postJSON('/api/logout'); } catch (e) {}
+    localStorage.removeItem('rra_token'); onLogout();
+  }
+
+  const statCards = stats ? [
+    ['Total Detected', stats.total, '#7fd8ff'], ["Today's Incidents", stats.today, '#00c2ff'],
+    ['Pending Verification', stats.pending, '#ffc44d'], ['Confirmed', stats.confirmed, '#ff8091'],
+    ['Teams Assigned', stats.teams_assigned, '#d3a6ff'], ['Resolved', stats.resolved, '#4be38e'],
+  ] : [];
+
+  return h('div', {style: {maxWidth: 1560, margin: '0 auto', padding: '18px 18px 40px'}},
+    h('header', {style: {display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 16}},
+      h('div', {style: {display: 'flex', alignItems: 'center', gap: 14}},
+        h('div', {style: {width: 52, height: 52, borderRadius: 14, display: 'flex', alignItems: 'center',
+            justifyContent: 'center', fontSize: 26, background: 'linear-gradient(140deg,#ff3b4e,#8f0f22)',
+            boxShadow: '0 10px 28px rgba(255,59,78,.4)'}}, '🚑'),
+        h('div', null,
+          h('div', {style: {fontSize: 25, fontWeight: 900, letterSpacing: '.02em'}},
+            'SECOND ', h('span', {style: {color: '#ff3b4e'}}, 'CHANCE'), ' AI'),
+          h('div', {style: {color: '#8fb8d8', fontSize: 12.5, letterSpacing: '.14em'}},
+            'EMERGENCY COMMAND CENTRE · EVERY LIFE DESERVES A SECOND CHANCE'))),
+      h('div', {style: {display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap'}},
+        h('span', {style: {fontSize: 13, color: '#b9d6f2'}},
+          h('span', {className: 'pulse-dot' + (wsOn ? '' : ' off'), style: {marginRight: 7}}),
+          wsOn ? 'Live updates connected' : 'Live updates offline (polling)'),
+        h('span', {className: 'badge b-sim'}, 'ALERTS SIMULATED'),
+        h('span', {style: {fontSize: 13.5}}, user.display_name + ' · ',
+          h('b', {style: {color: '#7fd8ff'}}, user.role.toUpperCase())),
+        h('button', {className: 'btn-ghost', onClick: logout}, 'Logout'))),
+    h('nav', {style: {display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16}},
+      [['command', '🖥 Command Centre'], ['cameras', '◉ Camera Portal — Anna Nagar'],
+       ['police', '🚓 Police Portal'], ['judge', '🏆 Judge Demo Mode']]
+        .map(([k, label]) => h('button', {key: k,
+          className: 'tab' + (view === k ? ' on' : ''),
+          style: {fontSize: 14, padding: '10px 16px'},
+          onClick: () => setView(k)}, label))),
+    view === 'cameras' && h(CameraPortal, {notify, refresh,
+      onIncident: inc => { setSelected(inc.id); }}),
+    view === 'police' && h(PolicePortal, {notify, refresh}),
+    view === 'judge' && h(JudgeDemo, {notify, refresh}),
+    view === 'command' && h('div', null,
+    h('div', {style: {display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 12, marginBottom: 16}},
+      statCards.map(([label, value, colour]) =>
+        h('div', {key: label, className: 'panel', style: {padding: '16px 18px'}},
+          h('div', {className: 'stat-num', style: {color: colour}}, value),
+          h('div', {style: {color: '#8fb8d8', fontSize: 12, letterSpacing: '.1em', textTransform: 'uppercase', marginTop: 6}}, label)))),
+    h('div', {style: {display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(340px,1fr))', gap: 16, alignItems: 'start'}},
+      h('div', {style: {display: 'grid', gap: 16}},
+        h(MonitorPanel, {loc, setLoc, notify, refresh}),
+        engine && h('section', {className: 'panel', style: {padding: 18}},
+          h('h3', null, '⚙ AI Engine Status'),
+          h('dl', {className: 'kv'},
+            h('dt', null, 'Detection'), h('dd', null, engine.detection_engine),
+            h('dt', null, 'YOLO'), h('dd', null, engine.yolo_note),
+            h('dt', null, 'Plate OCR'), h('dd', null, engine.ocr_note),
+            h('dt', null, 'Alerts'), h('dd', null, engine.alerts)))),
+      h('section', {className: 'panel', style: {padding: 18}},
+        h('h3', null, '⚠ Accident Incidents'),
+        h('div', {style: {display: 'flex', gap: 8, marginBottom: 12}},
+          h('input', {className: 'input', placeholder: 'Search ID, road, city, camera…', value: search,
+            onChange: e => setSearch(e.target.value)}),
+          h('select', {className: 'input', style: {maxWidth: 170}, value: statusFilter,
+              onChange: e => setStatusFilter(e.target.value)},
+            h('option', {value: ''}, 'All statuses'),
+            ['pending', 'confirmed', 'resolved', 'rejected'].map(s =>
+              h('option', {key: s, value: s}, s[0].toUpperCase() + s.slice(1))))),
+        h('div', {className: 'scrollbox', style: {display: 'grid', gap: 10, paddingRight: 4}},
+          incidents.length
+            ? incidents.map(i => h(IncidentCard, {key: i.id, incident: i, onOpen: setSelected}))
+            : h('p', {style: {color: '#8fb8d8'}}, 'No incidents match. Run the demo to create one.'))),
+      h('div', {style: {display: 'grid', gap: 16}},
+        h(MapPanel, {incidents}),
+        h('section', {className: 'panel', style: {padding: 18}},
+          h('h3', null, '✉ Emergency Alerts (Simulated)'),
+          h('div', {className: 'scrollbox', style: {maxHeight: 260}},
+            alerts.slice(0, 14).map(a => h('div', {key: a.id,
+              style: {fontSize: 13, padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.07)', lineHeight: 1.5}},
+              h('b', {style: {color: '#7fd8ff'}}, a.incident_id), ' · ' + a.channel + ' → ' + a.recipient,
+              h('br'), h('span', {style: {color: '#d3a6ff'}}, a.status),
+              ' · ' + new Date(a.created_at).toLocaleString())))),
+        h('section', {className: 'panel', style: {padding: 18}},
+          h('h3', null, '☰ Audit Log'),
+          h('div', {className: 'scrollbox', style: {maxHeight: 220}},
+            audit.slice(0, 14).map(l => h('div', {key: l.id,
+              style: {fontSize: 13, padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,.07)', lineHeight: 1.5}},
+              h('b', null, l.incident_id || '—'), ' · ' + l.action + ' — ' + l.detail,
+              h('br'), h('span', {style: {color: '#7d9cbd'}},
+                l.username + ' · ' + new Date(l.created_at).toLocaleString()))))))),
+    ),
+    selected && h(DetailModal, {iid: selected, onClose: () => setSelected(null), notify, refresh}),
+    toast && h('div', {className: 'toast'}, toast));
+}
+
+function App() {
+  const [user, setUser] = useState(null);
+  const [checking, setChecking] = useState(true);
+  useEffect(() => {
+    if (!token()) { setChecking(false); return; }
+    api('/api/me').then(u => { setUser(u); setChecking(false); })
+      .catch(() => { localStorage.removeItem('rra_token'); setChecking(false); });
+  }, []);
+  if (checking) return h('div', {style: {padding: 60, textAlign: 'center', color: '#8fb8d8'}},
+    'Loading Second Chance AI…');
+  if (!user) return h(Login, {onLogin: setUser});
+  return h(Dashboard, {user, onLogout: () => setUser(null)});
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>
